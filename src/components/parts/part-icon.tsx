@@ -138,6 +138,20 @@ export function PartImage({
       </span>
     );
   }
+  if (brand) {
+    // ช่องรูปเล็กที่ยังไม่มีรูป: ป้ายสีตามยี่ห้อพร้อมไอคอนหมวด แยกยี่ห้อออกทันทีไม่เป็นสีเทาซ้ำกัน
+    const tint = BRAND_TINTS[brand.toLowerCase()] ?? DEFAULT_TINT;
+    return (
+      <span
+        className={`relative flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md bg-linear-to-br p-1 text-white ring-1 ring-black/5 ${tint} ${className}`}
+      >
+        <Icon aria-hidden style={{ width: size * 0.36, height: size * 0.36 }} />
+        <span className="max-w-full truncate text-[10px] leading-tight font-semibold tracking-wide uppercase opacity-90">
+          {brand}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className={`grid place-items-center rounded-md bg-surface-2 text-subtle ${className}`}>
       <Icon aria-hidden style={{ width: size * 0.4, height: size * 0.4 }} />

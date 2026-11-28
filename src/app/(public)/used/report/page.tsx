@@ -6,9 +6,10 @@ import { z } from 'zod';
 
 import { UsedReportForm } from '@/components/used/report-form';
 import { Skeleton } from '@/components/ui/skeleton';
-import { requireUser } from '@/lib/session';
 import { canUseCommunity } from '@/lib/email-verification';
+import { requireUser } from '@/lib/session';
 import { getEngineParts } from '@/server/queries/engine-parts';
+import { getUsedPriceSets } from '@/server/queries/used';
 import { todayInThailand } from '@/server/used/stats';
 
 export const metadata: Metadata = {
@@ -30,6 +31,9 @@ async function ReportContent({
   // ค่าที่ส่งมาจากหน้าจัดสเปกเป็นแค่ค่าตั้งต้นในฟอร์ม ผู้ใช้แก้ได้ และเซิร์ฟเวอร์ตรวจซ้ำตอนส่งรายงาน
   const prefill = prefillSchema.parse({ price: one(params.price), grade: one(params.grade) });
   const [part] = Number.isInteger(partId) && partId > 0 ? await getEngineParts([partId]) : [];
+  const usedSets =
+    part?.isActive && part.availability === 'used_only' ? await getUsedPriceSets([part.id]) : null;
+  const usedStatB = part && usedSets ? usedSets[part.id]?.B : undefined;
 
   if (!canUseCommunity(user)) {
     return (
@@ -54,10 +58,17 @@ async function ReportContent({
         part?.isActive
           ? {
               id: part.id,
+              slug: part.slug,
               model: part.model,
               brandName: part.brandName,
               categorySlug: part.categorySlug,
               price: part.price,
+              imageUrl: part.imageUrl,
+              availability: part.availability,
+              chips: part.chips,
+              usedPrice: usedStatB
+                ? { median: usedStatB.median, source: usedStatB.source }
+                : undefined,
             }
           : null
       }
@@ -74,11 +85,11 @@ export default function UsedReportPage({ searchParams }: PageProps<'/used/report
   return (
     <main className="container mx-auto px-4 py-6">
       <h1 className="t-h1">รายงานราคามือสอง</h1>
-      <p className="mt-1 max-w-2xl text-muted-foreground">
+      <p className="mt-1 max-w-3xl text-muted-foreground">
         บอกราคาที่คุณเห็นประกาศหรือซื้อขายจริง แอดมินจะตรวจก่อนนำไปคำนวณราคากลาง
         ระบบไม่แสดงชื่อผู้รายงานบนหน้าสาธารณะ
       </p>
-      <Suspense fallback={<Skeleton className="mt-5 h-96 max-w-2xl" />}>
+      <Suspense fallback={<Skeleton className="mt-5 h-96 max-w-4xl" />}>
         <ReportContent searchParams={searchParams} />
       </Suspense>
     </main>
